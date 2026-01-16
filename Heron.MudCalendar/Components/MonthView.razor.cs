@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Heron.MudCalendar.Extensions;
 using Heron.MudCalendar.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -17,20 +19,21 @@ namespace Heron.MudCalendar;
 /// <typeparam name="T">The type of item displayed in this month view.</typeparam>
 public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T> : CalendarViewBase<T>, IDisposable where T:CalendarItem
 {
-
     private MudDropContainer<T>? _dropContainer;
     private ElementReference _monthGrid;
 
     private JsService? _jsService;
 
+    // ReSharper disable once StaticMemberInGenericType
     private static CultureInfo? _uiCulture;
+    // ReSharper disable once StaticMemberInGenericType
     private static string? _moreText;
 
     protected virtual int Columns => 7;
     protected virtual int Rows => Cells.Count / Columns;
 
     /// <summary>
-    /// Classes added to main div of component.
+    /// Classes added to main div of the component.
     /// </summary>
     protected virtual string Classname =>
         new CssBuilder("mud-cal-month-table-body")
@@ -75,21 +78,23 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     /// <returns>Style string</returns>
     protected virtual string EventStyle(ItemPosition<T> position)
     {
+        var maxWidth = Calendar.EnableParallelItemClick ? 95.0 : 100.0;
         return new StyleBuilder()
             .AddStyle("position", "absolute")
             .AddStyle("top", $"{position.Top}px")
-            .AddStyle("left", ((double)position.Left / Columns * 100).ToInvariantString() + "%")
-            .AddStyle("width", ((double)position.Width / Columns * 100).ToInvariantString() + "%")
+            .AddStyle("inset-inline-start", ((double)position.Left / Columns * 100).ToInvariantString() + "%")
+            .AddStyle("width", ((double)position.Width / Columns * maxWidth).ToInvariantString() + "%")
             .Build();
     }
 
     /// <summary>
     /// Classes added to each month cell.
     /// </summary>
-    protected virtual string CellClassname =>
+    protected virtual string CellClassname(CalendarCell<T> calendarCell) =>
         new CssBuilder()
             .AddClass("mud-cal-month-cell")
-            .AddClass("mud-cal-month-link", Calendar.CellClicked.HasDelegate)
+            .AddClass(Calendar.AdditionalDateTimeClassesFunc?.Invoke(calendarCell.Date, CalendarView.Month))
+            .AddClass("mud-cal-month-link", AllowCellLinkClick(calendarCell))
             .Build();
 
     /// <summary>
@@ -135,10 +140,44 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     /// <returns></returns>
     protected virtual async Task OnCellLinkClicked(CalendarCell<T> cell)
     {
-        if (Calendar.CellClicked.HasDelegate)
+        if (AllowCellLinkClick(cell))
         {
             await Calendar.CellClicked.InvokeAsync(cell.Date);
         }
+    }
+
+    /// <summary>
+    /// Determines if the click event is allowed on a cell.
+    /// </summary>
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <returns><c>true</c> if the cell can be clicked.</returns>
+    protected virtual bool AllowCellLinkClick(CalendarCell<T> cell)
+    {
+        return (Calendar.CellClicked.HasDelegate || Calendar.CellRangeSelected.HasDelegate) && (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(cell.Date, CalendarView.Month));
+    }
+
+    /// <summary>
+    /// Method invoked when the user right-clicks on the hyperlink in the cell.
+    /// </summary>
+    /// <param name="mouseEventArgs">The mouse event args.</param>   
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <returns></returns>
+    protected virtual async Task OnCellLinkContextMenuClicked(MouseEventArgs mouseEventArgs, CalendarCell<T> cell)
+    {
+        if (AllowCellLinkContextMenuClick(cell))
+        {
+            await Calendar.CellContextMenuClicked.InvokeAsync(new CalendarClickEventArgs(mouseEventArgs,cell.Date));
+        }
+    }
+
+    /// <summary>
+    /// Determines if the right-click event is allowed on a cell.
+    /// </summary>
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <returns><c>true</c> if the cell can be clicked.</returns>
+    protected virtual bool AllowCellLinkContextMenuClick(CalendarCell<T> cell)
+    {
+        return Calendar.CellContextMenuClicked.HasDelegate && (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(cell.Date, CalendarView.Month));
     }
 
     protected override void OnParametersSet()
@@ -154,6 +193,34 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
         await base.OnAfterRenderAsync(firstRender);
 
         await PositionItems();
+
+        if (firstRender)
+        {
+            if (Calendar.CellRangeSelected.HasDelegate)
+            {
+                _jsService ??= new JsService(JsRuntime);
+                await _jsService.AddMultiSelect(1, Calendar.Id);
+                _jsService.OnCellsSelected += OnCellRangeSelected;
+            }            
+        }
+    }
+
+    /// <summary>
+    /// Called when the user selects a range of cells in the calendar.
+    /// </summary>
+    /// <param name="sender">The source object that triggered the selection event.</param>
+    /// <param name="selectedCells">A collection of selected cells, each represented as a tuple containing the date and row index.</param>
+    /// <returns></returns>
+    protected virtual async Task OnCellRangeSelected(object? sender, IEnumerable<(FilterOperator.DateTime date, int row)> selectedCells)
+    {
+        var selectedCellsList = selectedCells.ToList();
+        await Calendar.CellRangeSelected.InvokeAsync(new DateRange(selectedCellsList.First().date, selectedCellsList.Last().date.AddDays(1)));
+    }
+
+    protected virtual bool IsSelectable(CalendarCell<T> cell)
+    {
+        var date = cell.Date;
+        return (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(date, CalendarView.Month));
     }
 
     /// <summary>
@@ -166,9 +233,35 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
         return Calendar.ItemClicked.InvokeAsync(item);
     }
 
+    /// <summary>
+    /// Method invoked when the user right-clicks on the calendar item.
+    /// </summary>
+    /// <param name="mouseEventArgs">The mouse event args.</param>
+    /// <param name="item">The calendar item that was clicked.</param>
+    /// <returns></returns>
+    protected virtual async Task OnItemContextMenuClicked(MouseEventArgs mouseEventArgs, T item)
+    {
+        if (AllowItemContextMenuClick(item))
+        {
+            await Calendar.ItemContextMenuClicked.InvokeAsync(new CalendarItemClickEventArgs<T>(mouseEventArgs, item));
+        }
+    }
+
+    /// <summary>
+    /// Determines if the right-click event is allowed on an item.
+    /// </summary>
+    /// <param name="item">The calendar item that was clicked.</param>
+    /// <returns><c>true</c> if the item can be right-clicked.</returns>
+    protected virtual bool AllowItemContextMenuClick(T item)
+    {
+        return Calendar.ItemContextMenuClicked.HasDelegate;
+    }
+
     protected Task ItemWidthChanged(T item, int days, CalendarCell<T> currentCell)
     {
-        // If we are resizing an item that has spanned multiple weeks we need to add the days from previous weeks
+        var dates = (item.Start, item.End);
+        
+        // If we are resizing an item that has spanned multiple weeks, we need to add the days from previous weeks
         var previousDays = currentCell.Date - item.Start.Date;
 
         // Calculate end date from width
@@ -176,17 +269,25 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
         item.End = item.Start.Date.AddDays(days - 1) + previousDays + endTime;
         if (item.End <= item.Start) item.End = item.Start.AddHours(1);
 
-        return Calendar.ItemChanged.InvokeAsync(item);
+        return dates != (item.Start, item.End) ? Calendar.ItemChanged.InvokeAsync(item) : Task.CompletedTask;
     }
 
     protected override List<CalendarCell<T>> BuildCells()
     {
         var cells = new List<CalendarCell<T>>();
-        var monthStart = new DateTime(Calendar.CurrentDay.Year, Calendar.CurrentDay.Month, 1);
-        var monthEnd = new DateTime(Calendar.CurrentDay.AddMonths(1).Year, Calendar.CurrentDay.AddMonths(1).Month, 1)
+
+        var calendar = Calendar.Culture.Calendar;
+        int year = calendar.GetYear(Calendar.CurrentDay);
+        int month = calendar.GetMonth(Calendar.CurrentDay);
+
+        var monthStart = new FilterOperator.DateTime(year, month, 1, calendar);
+
+        int nextMonthYear = calendar.GetYear(Calendar.CurrentDay.AddMonths(1));
+        int nextMonthMonth = calendar.GetMonth(Calendar.CurrentDay.AddMonths(1));
+        var monthEnd = new FilterOperator.DateTime(nextMonthYear, nextMonthMonth, 1, calendar)
             .AddDays(-1);
 
-        var range = new CalendarDateRange(Calendar.CurrentDay.Date, CalendarView.Month);
+        var range = new CalendarDateRange(Calendar.CurrentDay.Date, CalendarView.Month, Calendar.Culture, Calendar.FirstDayOfWeek);
         if (range.Start == null || range.End == null) return cells;
 
         var date = range.Start.Value;
@@ -210,18 +311,18 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     /// <param name="monthStart">The first day of the month being shown.</param>
     /// <param name="monthEnd">The last day of the month being shown.</param>
     /// <returns></returns>
-    protected virtual CalendarCell<T> BuildCell(DateTime date, DateTime monthStart, DateTime monthEnd)
+    protected virtual CalendarCell<T> BuildCell(FilterOperator.DateTime date, FilterOperator.DateTime monthStart, FilterOperator.DateTime monthEnd)
     {
         // Set cell properties
         var cell = new CalendarCell<T> { Date = date };
-        if (date.Date == DateTime.Today) cell.Today = true;
+        if (date.Date == FilterOperator.DateTime.Today) cell.Today = true;
         if (date < monthStart || date > monthEnd)
         {
             cell.Outside = true;
         }
 
         // Need to select all items that start today or, if it's the first day of the week, all items that started in the previous week
-        var firstDateOfThisWeek = CalendarDateRange.GetFirstWeekDate(date, Calendar.FirstDayOfWeek);
+        var firstDateOfThisWeek = CalendarDateRange.GetFirstWeekDate(date, Calendar.Culture, Calendar.FirstDayOfWeek);
         cell.Items = Calendar.Items.Where(i =>
                 i.Start.Date == date ||
                 (date == firstDateOfThisWeek && i.Start.Date < firstDateOfThisWeek && i.End.HasValue &&
@@ -237,14 +338,15 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     {
         if (dropItem.Item == null) return;
         var item = dropItem.Item;
+        var dates = (item.Start, item.End);
 
         // Make sure it is a valid drop zone
         var id = dropItem.DropzoneIdentifier;
-        if (!DateTime.TryParse(id, out _)) return;
+        if (!FilterOperator.DateTime.TryParse(id, out _)) return;
 
         // Update start and end time
         var duration = item.End?.Subtract(item.Start) ?? TimeSpan.Zero;
-        item.Start = DateTime.Parse(dropItem.DropzoneIdentifier).Add(item.Start.TimeOfDay);
+        item.Start = FilterOperator.DateTime.Parse(dropItem.DropzoneIdentifier).Add(item.Start.TimeOfDay);
         if (item.End.HasValue)
         {
             item.End = item.Start.Add(duration);
@@ -252,7 +354,10 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
 
         Calendar.Refresh();
 
-        await Calendar.ItemChanged.InvokeAsync(item);
+        if (dates != (item.Start, item.End))
+        {
+            await Calendar.ItemChanged.InvokeAsync(item);
+        }
     }
 
     private Task PositionItems()
@@ -273,21 +378,21 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
 
     private string LoadText()
     {
-        if (_moreText != null && Equals(_uiCulture, Thread.CurrentThread.CurrentUICulture)) return _moreText;
+        if (_moreText != null && Equals(_uiCulture, Calendar.Culture)) return _moreText;
 
         var options = Options.Create(new LocalizationOptions { ResourcesPath = "Resources" });
         var factory = new ResourceManagerStringLocalizerFactory(options, NullLoggerFactory.Instance);
-        var localizer = new StringLocalizer<MudCalendar<T>>(factory);
-
-        _uiCulture = Thread.CurrentThread.CurrentUICulture;
+        var localizer = factory.Create("MudCalendar", "Heron.MudCalendar");
+        
+        _uiCulture = Calendar.Culture;
         _moreText = localizer["More"];
 
         return _moreText;
     }
 
-    private int CalcWidth(ItemPosition<T> position, int cellIndex, DateOnly date)
+    private int CalcWidth(ItemPosition<T> position, int cellIndex, FilterOperator.DateOnly date)
     {
-        // Get number of days
+        // Get the number of days
         var item = position.Item;
         var endDate = item.End ?? item.Start.AddHours(1);
         var days = endDate.Date - item.Start.Date;
@@ -306,13 +411,13 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
 
     private RenderFragment<T> CellTemplate => Calendar.MonthTemplate ?? Calendar.CellTemplate;
 
-    private IEnumerable<ItemPosition<T>> CalcPositions(IEnumerable<T> items, DateOnly date, int cellIndex)
+    private List<ItemPosition<T>> CalcPositions(IEnumerable<T> items, FilterOperator.DateOnly date, int cellIndex)
     {
         var positions = new List<ItemPosition<T>>();
 
         foreach (var item in items)
         {
-            // Create new position object
+            // Create a new position object
             var position = new ItemPosition<T>
             {
                 Item = item,
@@ -332,6 +437,11 @@ public partial class MonthView<[DynamicallyAccessedMembers(DynamicallyAccessedMe
     public void Dispose()
     {
         GC.SuppressFinalize(this);
+        
+        if (_jsService != null)
+        {
+            _jsService.OnCellsSelected -= OnCellRangeSelected;
+        }
 
         _jsService?.Dispose();
     }

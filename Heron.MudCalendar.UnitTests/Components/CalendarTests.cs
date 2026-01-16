@@ -1,8 +1,8 @@
 using System;
-using AngleSharp.Dom;
 using FluentAssertions;
 using Heron.MudCalendar.UnitTests.Viewer.TestComponents.Calendar;
 using MudBlazor;
+using MudBlazor.Extensions;
 
 namespace Heron.MudCalendar.UnitTests.Components;
 
@@ -73,6 +73,9 @@ public class CalendarTests : BunitTest
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1));
         comp.FindAll("button.mud-icon-button")[1].Click();
         comp.FindAll("div.mud-cal-month-cell-title")[0].TextContent.Should().Be("30");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 30));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 3, 5));
         
         // Week View
         comp.SetParam(x => x.View, CalendarView.Week);
@@ -80,6 +83,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[1].Click();
         var day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-week-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("9");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 9));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 15));
 
         // Work Week View
         comp.SetParam(x => x.View, CalendarView.WorkWeek);
@@ -87,6 +93,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[1].Click();
         day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-work-week-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("8");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 8));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 12));
 
         // Day View
         comp.SetParam(x => x.View, CalendarView.Day);
@@ -94,6 +103,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[1].Click();
         day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-day-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("5");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 5));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 5));
     }
 
     [Test]
@@ -108,6 +120,9 @@ public class CalendarTests : BunitTest
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1));
         comp.FindAll("button.mud-icon-button")[0].Click();
         comp.Find("div.mud-cal-month-cell-title").TextContent.Should().Be("28");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2022, 11, 28));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 1));
 
         // Week View
         comp.SetParam(x => x.View, CalendarView.Week);
@@ -115,6 +130,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[0].Click();
         var day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-week-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("2");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 2));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 8));
 
         // Work Week View
         comp.SetParam(x => x.ShowWorkWeek, true);
@@ -123,6 +141,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[0].Click();
         day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-work-week-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("1");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 1));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 5));
 
         // Day View
         comp.SetParam(x => x.View, CalendarView.Day);
@@ -130,6 +151,9 @@ public class CalendarTests : BunitTest
         comp.FindAll("button.mud-icon-button")[0].Click();
         day = comp.FindAll("div.mud-cal-grid.mud-cal-grid-header.mud-cal-day-header div")[1].TextContent;
         day.Substring(day.Length - 1, 1).Should().Be("7");
+        comp.Instance.CurrentDateRange.Should().NotBeNull();
+        comp.Instance.CurrentDateRange!.Start.Should().Be(new DateTime(2023, 1, 7));
+        comp.Instance.CurrentDateRange.End.Should().Be(new DateTime(2023, 1, 7));
     }
 
     [Test]
@@ -143,54 +167,152 @@ public class CalendarTests : BunitTest
         // Month View
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1));
         comp.Find("div.mud-drop-zone a").Click();
-        textField.Instance.Text.Should().Be("26");
-        timeField.Instance.Text.Should().Be("00:00");
+        textField.Instance.GetState(x => x.Text).Should().Be("26");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
         
         // Month View set with time
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1, 9, 30, 0));
         comp.Find("div.mud-drop-zone a").Click();
-        textField.Instance.Text.Should().Be("26");
-        timeField.Instance.Text.Should().Be("00:00");
+        textField.Instance.GetState(x => x.Text).Should().Be("26");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
 
         // Work Week View
         comp.SetParam(x => x.View, CalendarView.WorkWeek);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13));
         comp.Find("div.mud-cal-week-layer a").Click();
-        textField.Instance.Text.Should().Be("13");
+        textField.Instance.GetState(x => x.Text).Should().Be("13");
         
         // Work Week View set with time
         comp.SetParam(x => x.View, CalendarView.WorkWeek);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13, 9, 30, 0));
         comp.FindAll("div.mud-cal-week-layer a")[55].Click();
-        textField.Instance.Text.Should().Be("13");
-        timeField.Instance.Text.Should().Be("09:10");
+        textField.Instance.GetState(x => x.Text).Should().Be("13");
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
 
         // Week View
         comp.SetParam(x => x.View, CalendarView.Week);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13));
         comp.Find("div.mud-cal-week-layer a").Click();
-        textField.Instance.Text.Should().Be("9");
+        textField.Instance.GetState(x => x.Text).Should().Be("9");
         
         // Week View set with time
         comp.SetParam(x => x.View, CalendarView.Week);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13, 9, 30, 0));
         comp.FindAll("div.mud-cal-week-layer a")[55].Click();
-        textField.Instance.Text.Should().Be("9");
-        timeField.Instance.Text.Should().Be("09:10");
+        textField.Instance.GetState(x => x.Text).Should().Be("9");
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
         
         // Day View
         comp.SetParam(x => x.View, CalendarView.Day);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 8));
         comp.FindAll("div.mud-cal-week-layer a")[55].Click();
-        timeField.Instance.Text.Should().Be("09:10");
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
         
         // Day View set with time
         comp.SetParam(x => x.View, CalendarView.Day);
         comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 8, 9, 30, 0));
         comp.FindAll("div.mud-cal-week-layer a")[55].Click();
-        timeField.Instance.Text.Should().Be("09:10");   
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");   
+    }
+
+    [Test]
+    public void CellContextMenuClick()
+    {
+        var cut = Context.RenderComponent<CalendarCellContextMenuClickTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
+        var textField = cut.FindComponents<MudTextField<string>>()[0];
+        var timeField = cut.FindComponents<MudTextField<string>>()[1];
+        
+        // Month View
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1));
+        comp.Find("div.mud-drop-zone a").ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("26");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
+        
+        // Month View set with time
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 1, 9, 30, 0));
+        comp.Find("div.mud-drop-zone a").ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("26");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
+
+        // Work Week View
+        comp.SetParam(x => x.View, CalendarView.WorkWeek);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13));
+        comp.Find("div.mud-cal-week-layer a").ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("13");
+        
+        // Work Week View set with time
+        comp.SetParam(x => x.View, CalendarView.WorkWeek);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13, 9, 30, 0));
+        comp.FindAll("div.mud-cal-week-layer a")[55].ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("13");
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
+
+        // Week View
+        comp.SetParam(x => x.View, CalendarView.Week);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13));
+        comp.Find("div.mud-cal-week-layer a").ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("9");
+        
+        // Week View set with time
+        comp.SetParam(x => x.View, CalendarView.Week);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 13, 9, 30, 0));
+        comp.FindAll("div.mud-cal-week-layer a")[55].ContextMenu();
+        textField.Instance.GetState(x => x.Text).Should().Be("9");
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
+        
+        // Day View
+        comp.SetParam(x => x.View, CalendarView.Day);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 8));
+        comp.FindAll("div.mud-cal-week-layer a")[55].ContextMenu();
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");
+        
+        // Day View set with time
+        comp.SetParam(x => x.View, CalendarView.Day);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2023, 1, 8, 9, 30, 0));
+        comp.FindAll("div.mud-cal-week-layer a")[55].ContextMenu();
+        timeField.Instance.GetState(x => x.Text).Should().Be("09:10");   
     }
     
+    [Test]
+    public void DisabledDaysCellClick()
+    {
+        var cut = Context.RenderComponent<CalendarDisableDaysTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
+        var textField = cut.FindComponents<MudTextField<string>>()[0];
+        var timeField = cut.FindComponents<MudTextField<string>>()[1];
+
+        // Month View
+        comp.SetParam(x => x.CurrentDay, new DateTime(2025, 5, 1));
+        comp.FindAll("div.mud-drop-zone a")[4].Click();
+        textField.Instance.GetState(x => x.Text).Should().Be("2");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
+        comp.FindAll("div.mud-drop-zone")[4].ClassName.Should().NotContain("yellow-background");
+        
+        comp.FindAll("div.mud-drop-zone a")[5].Click(); // Weekend should be skipped
+        textField.Instance.GetState(x => x.Text).Should().Be("5");
+        timeField.Instance.GetState(x => x.Text).Should().Be("00:00");
+        comp.FindAll("div.mud-drop-zone")[5].ClassName.Should().Contain("yellow-background");
+        
+        // Week View
+        comp.SetParam(x => x.View, CalendarView.Week);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2025, 5, 1));
+        comp.Find("div.mud-cal-week-layer a").Click();
+        textField.Instance.GetState(x => x.Text).Should().Be("28");
+        timeField.Instance.GetState(x => x.Text).Should().Be("08:00");
+        comp.FindAll("div.mud-cal-week-cell")[1].ClassName.Should().Contain("yellow-background");
+        comp.FindAll("div.mud-cal-week-cell")[128].ClassName.Should().NotContain("yellow-background");
+        
+        // Day View
+        comp.SetParam(x => x.View, CalendarView.Day);
+        comp.SetParam(x => x.CurrentDay, new DateTime(2025, 5, 1));
+        comp.Find("div.mud-cal-week-layer a").Click();
+        textField.Instance.GetState(x => x.Text).Should().Be("1");
+        timeField.Instance.GetState(x => x.Text).Should().Be("08:00");
+        comp.FindAll("div.mud-cal-week-cell")[1].ClassName.Should().Contain("yellow-background");
+        comp.FindAll("div.mud-cal-week-cell")[32].ClassName.Should().NotContain("yellow-background");
+    }
+
     [Test]
     public void ItemsClick()
     {
@@ -200,17 +322,17 @@ public class CalendarTests : BunitTest
         
         // Month View
         comp.Find("div.mud-cal-cell-template").Click();
-        textField.Instance.Text.Should().Be("Event_Month");
+        textField.Instance.GetState(x => x.Text).Should().Be("Event_Month");
         
         // Week View
         comp.SetParam(x => x.View, CalendarView.Week);
         comp.Find("div.mud-cal-cell-template").Click();
-        textField.Instance.Text.Should().Be("Event_Week");
+        textField.Instance.GetState(x => x.Text).Should().Be("Event_Week");
         
         // Day View
         comp.SetParam(x => x.View, CalendarView.Day);
         comp.Find("div.mud-cal-cell-template").Click();
-        textField.Instance.Text.Should().Be("Event_Day");
+        textField.Instance.GetState(x => x.Text).Should().Be("Event_Day");
     }
 
     [Test]
@@ -234,7 +356,18 @@ public class CalendarTests : BunitTest
         var firstDayDate = comp.FindAll("div.mud-drop-zone")[0].Attributes["identifier"]!.TextContent;
         DateTime.Parse(firstDayDate).DayOfWeek.Should().Be(DayOfWeek.Sunday);
     }
+    
+    [Test]
+    public void FirstDayOfWeekTest()
+    {
+        var cut = Context.RenderComponent<CalendarFirstDayOfWeekTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
 
+        // Check that the first day is a Tuesday
+        var firstDayDate = comp.FindAll("div.mud-drop-zone")[0].Attributes["identifier"]!.TextContent;
+        DateTime.Parse(firstDayDate).DayOfWeek.Should().Be(DayOfWeek.Tuesday);
+    }
+    
     [Test]
     public void UpdateDatePicker()
     {
@@ -334,7 +467,7 @@ public class CalendarTests : BunitTest
         event2.Attributes["style"]?.Value.Should().Contain("left:33");
         event2.Attributes["style"]?.Value.Should().Contain("width:33");
         
-        // Make sure no error thrown on the event ending at midnight when go to next day
+        // Make sure no error thrown on the event ending at midnight when go to the next day
         comp.FindAll("button.mud-icon-button")[1].Click();
         
         var event16 = comp.FindAll("div.mud-cal-week-cell-holder > div.mud-cal-drop-item")[0];
@@ -415,11 +548,11 @@ public class CalendarTests : BunitTest
         comp.SetParam(x => x.CurrentDay, new DateTime(2024, 11, 1));
         // Should be event 3
         comp.FindAll("div.mud-cal-drop-item")[0].Attributes["style"]!.TextContent.Contains("top:36px").Should().BeTrue();
-        comp.FindAll("div.mud-cal-drop-item")[0].Attributes["style"]!.TextContent.Contains("left:14.2").Should().BeTrue();
+        comp.FindAll("div.mud-cal-drop-item")[0].Attributes["style"]!.TextContent.Contains("inset-inline-start:14.2").Should().BeTrue();
         comp.FindAll("div.mud-cal-drop-item")[0].Attributes["style"]!.TextContent.Contains("width:28.5").Should().BeTrue();
         
         // Should be event 7
-        comp.FindAll("div.mud-cal-drop-item")[8].Attributes["style"]!.TextContent.Contains("left:0").Should().BeTrue();
+        comp.FindAll("div.mud-cal-drop-item")[8].Attributes["style"]!.TextContent.Contains("inset-inline-start:0").Should().BeTrue();
         comp.FindAll("div.mud-cal-drop-item")[8].Attributes["style"]!.TextContent.Contains("width:28.5").Should().BeTrue();
     }
 
@@ -463,10 +596,10 @@ public class CalendarTests : BunitTest
         var cut = Context.RenderComponent<CalendarTimeIntervalTest>();
         var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
         
-        // Check 24-hour clock
+        // Check the 24-hour clock
         comp.FindAll("div.mud-cal-time-cell")[18].TextContent.Trim().Should().Be("18:00");
 
-        // Check 12-hour clock
+        // Check the 12-hour clock
         comp.SetParam(x => x.Use24HourClock, false);
         comp.FindAll("div.mud-cal-time-cell")[18].TextContent.Trim().ToLower().Should().Be("6 pm");
     }
@@ -477,7 +610,7 @@ public class CalendarTests : BunitTest
         var cut = Context.RenderComponent<CalendarCurrentDayTest>();
         var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
         
-        // Check that current month is Feb 2024
+        // Check that the current month is Feb 2024
         comp.FindAll(".mud-drop-zone")[0].Attributes["identifier"]!.TextContent.Should().Be("29/01/2024");
     }
 
@@ -507,5 +640,74 @@ public class CalendarTests : BunitTest
         var event6 = comp.FindAll("div.mud-cal-week-cell-holder > div.mud-cal-drop-item")[5];
         event6.Attributes["style"].Should().NotBeNull();
         event6.Attributes["style"]?.Value.Should().Contain("height:50");
+    }
+
+    [Test]
+    public void MinMaxPickerDateTest()
+    {
+        var cut = Context.RenderComponent<CalendarMinMaxDatePickerDateTest>();
+        var picker = cut.FindComponent<MudDatePicker>();
+
+        // Check that the date picker's min date is 1/1/2024
+        picker.Instance.MinDate.Should().Be(new DateTime(2024, 1, 1));
+
+        // Check that the date picker's max date is 12/31/2026
+        picker.Instance.MaxDate.Should().Be(new DateTime(2026, 12, 31));
+    }
+
+    [TestCase(CalendarView.Month)]
+    [TestCase(CalendarView.Week)]
+    [TestCase(CalendarView.Day)]
+    public void ItemContextMenuClickedTest(CalendarView calendarView)
+    {
+        var cut = Context.RenderComponent<CalendarItemContextMenuClickTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
+        var itemTextField = cut.FindComponents<MudTextField<string>>()[1];
+
+        // Set the view
+        comp.SetParam(x => x.View, calendarView);
+
+        // Before context menu click, the item text field should be empty
+        itemTextField.Instance.GetState(x => x.Text).Should().BeNull();
+        comp.Find("div.mud-cal-cell-template").ContextMenu();
+
+        // After context menu click, the item text field should
+        // contain the first event's Text value
+        itemTextField.Instance.GetState(x => x.Text).Should().Be("Event 1");
+    }
+    
+    [Test]
+    public void VisibleTimes()
+    {
+        var cut = Context.RenderComponent<CalendarVisibleTimeTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
+        
+        // Check the first time that is shown
+        comp.FindAll("div.mud-cal-time-cell")[0].TextContent.Trim().Should().Be("07:00");
+    }
+
+    [Test]
+    public void DragEnabledTest()
+    {
+        var cut = Context.RenderComponent<CalendarTest>();
+        var comp = cut.FindComponent<MudCalendar<CalendarItem>>();
+        
+        // Month View - Drag should not be enabled
+        comp.FindAll("div.mud-cal-drop-item .mud-drop-item[draggable=false]").Count.Should().BeGreaterThanOrEqualTo(1);
+        
+        // Day View - Drag should not be enabled
+        comp.SetParam(x => x.View, CalendarView.Day);
+        comp.FindAll("div.mud-cal-drop-item .mud-drop-item[draggable=false]").Count.Should().Be(1);
+        
+        // Enable dragging
+        comp.SetParam(x => x.EnableDragItems, true);
+        
+        // Month View - Drag should be enabled
+        comp.SetParam(x => x.View, CalendarView.Month);
+        comp.FindAll("div.mud-cal-drop-item .mud-drop-item[draggable=true]").Count.Should().BeGreaterThanOrEqualTo(1);
+        
+        // Day View - Drag should be enabled
+        comp.SetParam(x => x.View, CalendarView.Day);
+        comp.FindAll("div.mud-cal-drop-item .mud-drop-item[draggable=true]").Count.Should().Be(1);
     }
 }

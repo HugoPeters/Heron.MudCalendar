@@ -17,9 +17,13 @@ export class Resizer {
         this._handle = document.getElementById(handleId);
         this._container = document.getElementsByClassName(containerClass)[0];
         this._cellCount = cellCount;
-        this._item = this._handle.parentElement;
+        this._item = this._handle.closest(".mud-cal-drop-item");
         
         this._handle.addEventListener("mousedown", this.onMouseDown);
+    }
+    
+    updateCellCount(cellCount) {
+        this._cellCount = cellCount;
     }
     
     onMouseDown = (e) => {
@@ -30,12 +34,14 @@ export class Resizer {
             this._intervalSize = this._container.clientWidth / this._cellCount;
             this._startSize = this._item.clientWidth;
             this._startPos = e.clientX;
+            this._position = e.clientX;
         }
         else
         {
             this._intervalSize = this._container.clientHeight / this._cellCount;
             this._startSize = this._item.clientHeight;
-            this._startPos = e.clientY;   
+            this._startPos = e.clientY;
+            this._position = e.clientY;
         }
         
         document.addEventListener("mouseup", this.onMouseUp);
@@ -61,7 +67,7 @@ export class Resizer {
         const movement = this._position - this._startPos;
         let size = this._startSize + movement;
         
-        // Check that item is not too big
+        // Check that the item is not too big
         if (this._resizeX)
         {
             if (this._item.offsetLeft + size > this._container.clientWidth) size = this._container.clientWidth - this._item.offsetLeft;
@@ -71,7 +77,7 @@ export class Resizer {
             if (this._item.offsetTop + size > this._container.clientHeight) size = this._container.clientHeight - this._item.offsetTop;
         }
         
-        // Check that item is not too small
+        // Check that the item is not too small
         if (size < this._intervalSize) size = this._intervalSize;
         
         // Resize to the closest interval

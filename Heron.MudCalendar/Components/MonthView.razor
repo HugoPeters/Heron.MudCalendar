@@ -21,7 +21,7 @@
                     T="T"
                     Items="Calendar.Items.OrderBy(i => i.Start)"
                     ItemsSelector="@((item, dropzone) => item.Id == dropzone)"
-                    ItemDisabled="@(_ => !Calendar.EnableDragItems)"
+                    ItemDisabled="@(item => !Calendar.EnableDragItems || (Calendar.CanDragItem != null && !Calendar.CanDragItem(item)))"
                     ItemDropped="ItemDropped"
                     CanDropClass="mud-cal-drop-ok"
                     Class="@Classname">
@@ -51,22 +51,7 @@
     /// <summary>
     /// Renders the day name.
     /// </summary>
-    protected virtual RenderFragment RenderDayTitle(int day) => __builder => { __builder.AddContent(1, Cells[day].Date.ToString("ddd")); };
-
-    /// <summary>
-    /// Renders the grid that holds the body of the calendar.
-    /// </summary>
-    protected virtual RenderFragment RenderDays =>
-        @<div class="mud-cal-grid mud-cal-month-grid" style="@GridStyle">
-            @for (var week = 0; week < Cells.Count / Columns; week++)
-            {
-                @for (var i = week * Columns; i < (week + 1) * Columns; i++)
-                {
-                    var cell = Cells[i];
-                    <div class="@CellClassname" style="@DayStyle(cell, i)"></div>
-                }
-            }
-        </div>;
+    protected virtual RenderFragment RenderDayTitle(int day) => __builder => { __builder.AddContent(1, Cells[day].Date.ToString("ddd", Calendar.Culture)); };
 
     /// <summary>
     /// Renders the cells of the grid.
@@ -88,11 +73,32 @@
                 {
                     var currentCell = Cells[cell];
                     <MudDropZone T="T" OnlyZone="true" Identifier="@currentCell.Date.Date.ToString("d")"
-                                 Class="@CellClassname" Style="@DayStyle(currentCell, cell)">
-                        @if (Calendar.CellClicked.HasDelegate)
+                                 Class="@CellClassname(currentCell)" Style="@DayStyle(currentCell, cell)"
+                                 CanDrop="@(item => Calendar.CanDropItem == null || Calendar.CanDropItem(item, currentCell.Date, CalendarView.Month))">
+                        @if (AllowCellLinkClick(currentCell) && AllowCellLinkContextMenuClick(currentCell))
                         {
-                            <a @onclick="() => OnCellLinkClicked(currentCell)" class="mud-cal-month-cell-link">
-                                <div class="mud-cal-month-link">
+                            <a @onclick="() => OnCellLinkClicked(currentCell)"
+                               @oncontextmenu="@(mouseEventArgs => OnCellLinkContextMenuClicked(mouseEventArgs, currentCell))" @oncontextmenu:preventDefault
+                               class="mud-cal-month-cell-link">
+                                <div class="mud-cal-month-link" data-date="@currentCell.Date.ToString("yyyy-MM-dd")" data-row="0" data-selectable="@IsSelectable(currentCell).ToString().ToLower()">
+                                    @RenderCellDayNumber(currentCell)
+                                </div>
+                            </a>
+                        }
+                        else if (AllowCellLinkContextMenuClick(currentCell))
+                        {
+                            <a @oncontextmenu="@(mouseEventArgs => OnCellLinkContextMenuClicked(mouseEventArgs, currentCell))" @oncontextmenu:preventDefault
+                               class="mud-cal-month-cell-link">
+                                <div class="mud-cal-month-link cursor-auto">
+                                    @RenderCellDayNumber(currentCell)
+                                </div>
+                            </a>
+                        }
+                        else if (AllowCellLinkClick(currentCell))
+                        {
+                            <a @onclick="() => OnCellLinkClicked(currentCell)"
+                               class="mud-cal-month-cell-link">
+                                <div class="mud-cal-month-link" data-date="@currentCell.Date.ToString("yyyy-MM-dd")" data-row="0" data-selectable="@IsSelectable(currentCell).ToString().ToLower()">
                                     @RenderCellDayNumber(currentCell)
                                 </div>
                             </a>
@@ -113,7 +119,7 @@
     /// </summary>
     protected virtual RenderFragment RenderCellDayNumber(CalendarCell<T> cell) =>
         @<div class="@DayClassname(cell)">
-            @cell.Date.Day
+            @cell.Date.ToString("dd", Calendar.Culture)
         </div>;
 
     /// <summary>
@@ -129,9 +135,18 @@
             {
                 if (position.Item.Start.Date == currentCell.Date.Date)
                 {
-                    <WeekDropZone T="T" Position="position" Style="@EventStyle(position)" @key="position.Item.Id">
-                        @RenderResizer(position, currentCell)
-                    </WeekDropZone>
+                    <WeekDragItem T="T" 
+                                  Position="position" 
+                                  Style="@EventStyle(position)" 
+                                  Disabled="@(!Calendar.EnableDragItems || (Calendar.CanDragItem != null && !Calendar.CanDragItem(position.Item)))" 
+                                  @key="position.Item.Id">
+                        <ChildContent>
+                            @RenderTemplate(position.Item)
+                        </ChildContent>
+                        <ResizerContent>
+                            @RenderResizer(position, currentCell)
+                        </ResizerContent>
+                    </WeekDragItem>
                 }
                 else
                 {
@@ -161,9 +176,24 @@
     /// </summary>
     protected virtual RenderFragment RenderTemplate(T item) => __builder =>
     {
-        @if (Calendar.ItemClicked.HasDelegate)
+        @if (Calendar.ItemClicked.HasDelegate && Calendar.ItemContextMenuClicked.HasDelegate)
+        {
+            <div @onclick="() => OnItemClicked(item)" @onclick:stopPropagation="true" 
+                 @oncontextmenu="@(mouseEventArgs => OnItemContextMenuClicked(mouseEventArgs, item))" @oncontextmenu:preventDefault
+                 class="mud-cal-clickable">
+                @CellTemplate(item)
+            </div>
+        }
+        else if (Calendar.ItemClicked.HasDelegate)
         {
             <div @onclick="() => OnItemClicked(item)" @onclick:stopPropagation="true" class="mud-cal-clickable">
+                @CellTemplate(item)
+            </div>
+        }
+        else if (Calendar.ItemContextMenuClicked.HasDelegate)
+        {
+            <div @oncontextmenu="@(mouseEventArgs => OnItemContextMenuClicked(mouseEventArgs, item))" @oncontextmenu:preventDefault
+                 class="mud-cal-clickable">
                 @CellTemplate(item)
             </div>
         }

@@ -67,6 +67,9 @@
                     Drag and Drop of items can be enabled by setting the <CodeInline>EnableDragItems</CodeInline> property to true.
                     Allow the user to resize items by setting the <CodeInline>EnableResizeItems</CodeInline> property to true.
                     Be notified when the start or end date of an item was changed by dragging or resizing with the <CodeInline>ItemChanged</CodeInline> event.
+                    The <CodeInline>CanDragItem</CodeInline> parameter can be used to determine whether an item can be dragged.
+                    The <CodeInline>CanDropItem</CodeInline> parameter can be used to determine if an item can be dropped at the specified <CodeInline>DateTime</CodeInline>.<br />
+                    In this example items in the past cannot be dragged and dragged items cannot be dropped in the past.
                 </Description>
             </SectionHeader>
             <SectionContent DarkenBackground="true" Code="DragDropCalendarExample" ShowCode="false" Block="true" FullWidth="true" Assembly="typeof(CalendarPage).Assembly" AllowRunCode="false">
@@ -99,12 +102,30 @@
         <DocsPageSection>
             <SectionHeader Title="Events">
                 <Description>
-                    The <CodeInline>CellClicked</CodeInline> event will be raised when a calendar cell is clicked. This can be used, for example, to add new events to the calendar.
+                    The <CodeInline>CellClicked</CodeInline> event will be raised when a calendar cell is clicked. This can be used, for example, to add new events to the calendar.<br />
+                    The <CodeInline>CellContextMenuClicked</CodeInline> event will be raised when a calendar cell is right-clicked. As the name implies, it allows for example to open a context menu related to a specific cell.<br />
+                    The <CodeInline>CellRangeSelected</CodeInline> event will be raised when a range of calendar cells is selected. Neighbouring cells can only be selected unless active.<br />
                     The <CodeInline>ItemClicked</CodeInline> event will be raised when an item in the calendar is clicked.
                 </Description>
             </SectionHeader>
             <SectionContent DarkenBackground="true" Code="EventsCalendarExample" ShowCode="false" Block="true" FullWidth="true" Assembly="typeof(CalendarPage).Assembly" AllowRunCode="false">
                 <EventsCalendarExample/>
+            </SectionContent>
+        </DocsPageSection>
+        
+        <DocsPageSection>
+            <SectionHeader Title="Disable Days">
+                <Description>
+                    By setting the <CodeInline>IsDateTimeDisabledFunc</CodeInline> parameter it is possible to disable specific dates and times.
+                    When a date or time is disabled it will no longer respond to click events.
+                    A custom class can be applied to specific dates and times using the <CodeInline>AdditionalDateTimeClassesFunc</CodeInline> parameter.
+                    When using the Month View only the <CodeInline>Date</CodeInline> part of the <CodeInline>DateTime</CodeInline> is considered.<br/>
+                    In this example the click event is only fired when the date is Monday to Friday and between 08:00 and 17:00.
+                    An additional class is applied to cells where the click event is disabled.
+                </Description>
+            </SectionHeader>
+            <SectionContent DarkenBackground="true" Code="DisableDaysCalendarExample" ShowCode="false" Block="true" FullWidth="true" Assembly="typeof(CalendarPage).Assembly" AllowRunCode="false">
+                <DisableDaysCalendarExample/>
             </SectionContent>
         </DocsPageSection>
 
@@ -117,6 +138,21 @@
             </SectionHeader>
             <SectionContent DarkenBackground="true" Code="HeightCalendarExample" ShowCode="false" Block="true" FullWidth="true" Assembly="typeof(CalendarPage).Assembly" AllowRunCode="false">
                 <HeightCalendarExample/>
+            </SectionContent>
+        </DocsPageSection>
+        
+        <DocsPageSection>
+            <SectionHeader Title="Internationalization">
+                <Description>
+                    The culture used to format dates can be changed by setting the <CodeInline>Culture</CodeInline> property.
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                        Note: Setting the Culture only affects the formatting of dates/numbers etc.
+                        To change the language for UI elements you should set <CodeInline>CultureInfo.CurrentUICulture</CodeInline> to the required culture.
+                    </MudAlert>
+                </Description>
+            </SectionHeader>
+            <SectionContent DarkenBackground="true" Code="InternationalizationCalendarExample" ShowCode="false" Block="true" FullWidth="true" Assembly="typeof(CalendarPage).Assembly" AllowRunCode="false">
+                <InternationalizationCalendarExample/>
             </SectionContent>
         </DocsPageSection>
         

@@ -1,5 +1,6 @@
 using Heron.MudCalendar.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Utilities;
@@ -8,18 +9,26 @@ using EnumExtensions = Heron.MudCalendar.Extensions.EnumExtensions;
 
 namespace Heron.MudCalendar;
 
-public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T> : CalendarViewBase<T>, IDisposable where T:CalendarItem
+public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T> : CalendarViewBase<T>, IDisposable where T : CalendarItem
 {
     private ElementReference _scrollDiv;
     private JsService? _jsService;
 
-    private const int MinutesInDay = 24 * 60;
     private int PixelsInCell => Calendar.DayCellHeight;
 
     private int CellsInDay => MinutesInDay / (int)Calendar.DayTimeInterval;
     private int PixelsInDay => CellsInDay * PixelsInCell;
 
     protected virtual int DaysInView => 7;
+    protected virtual CalendarView View => CalendarView.Week;
+    protected virtual string HeaderClassname => string.Empty;
+    protected virtual string GridClassname => string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        Calendar.ScrollToTimeEvent += async (time) => await ScrollToDay(time);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -27,8 +36,35 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
 
         if (firstRender)
         {
+            if (Calendar.CellRangeSelected.HasDelegate)
+            {
+                _jsService ??= new JsService(JsRuntime);
+                await _jsService.AddMultiSelect(CellsInDay, Calendar.Id);
+                _jsService.OnCellsSelected += OnCellRangeSelected;
+            }
+
             await ScrollToDay();
         }
+    }
+
+    protected virtual bool IsSelectable(CalendarCell<T> cell, int row)
+    {
+        var date = cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval);
+        return (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(date, View));
+    }
+
+    protected int MinutesInDay => (int)Math.Round((LastTime - FirstTime).TotalMinutes);
+    protected int InvisibleRows => (int)(FirstTime.ToTimeSpan().TotalMinutes / (int)Calendar.DayTimeInterval);
+    protected int InvisibleMinutes => (int)FirstTime.ToTimeSpan().TotalMinutes;
+    
+    private TimeOnly FirstTime => RoundTimeToInterval(Calendar.MinVisibleTime ?? new TimeOnly());
+    private TimeOnly LastTime => RoundTimeToInterval(Calendar.MaxVisibleTime ?? TimeOnly.MaxValue);
+
+    private TimeOnly RoundTimeToInterval(TimeOnly time)
+    {
+        var minutes = time.ToTimeSpan().TotalMinutes;
+        var closestMinute = Math.Round(minutes / (int)Calendar.DayTimeInterval) * (int)Calendar.DayTimeInterval;
+        return closestMinute >= 1440 ? TimeOnly.MaxValue : TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(closestMinute));
     }
 
     /// <summary>
@@ -37,9 +73,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     protected virtual string HeaderClass =>
         new CssBuilder("mud-cal-grid")
             .AddClass("mud-cal-grid-header")
-            .AddClass("mud-cal-week-header", DaysInView == 7)
-            .AddClass("mud-cal-work-week-header", DaysInView == 5)
-            .AddClass("mud-cal-day-header", DaysInView == 1)
+            .AddClass(HeaderClassname)
             .Build();
 
     /// <summary>
@@ -47,9 +81,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     /// </summary>
     protected virtual string GridClass =>
         new CssBuilder("mud-cal-grid")
-            .AddClass("mud-cal-week-grid", DaysInView == 7)
-            .AddClass("mud-cal-work-week-grid", DaysInView == 5)
-            .AddClass("mud-cal-day-grid", DaysInView == 1)
+            .AddClass(GridClassname)
             .Build();
 
     /// <summary>
@@ -83,19 +115,20 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     /// <returns></returns>
     protected virtual string EventStyle(ItemPosition<T> position)
     {
+        var maxWidth = Calendar.EnableParallelItemClick ? 95.0 : 100.0;
         return new StyleBuilder()
             .AddStyle("position", "absolute")
             .AddStyle("top", $"{position.Top}px")
             .AddStyle("height", $"{position.Height}px")
             .AddStyle("left",
-                (((position.Position / (double)position.Total) - (1.0 / position.Total)) * 100).ToInvariantString() +
+                (((position.Position / (double)position.Total) - (1.0 / position.Total)) * maxWidth).ToInvariantString() +
                 "%")
-            .AddStyle("width", (100d / position.Total).ToInvariantString() + "%")
+            .AddStyle("width", (maxWidth / position.Total).ToInvariantString() + "%")
             .Build();
     }
 
     /// <summary>
-    /// Styles for the cell where the time is displayed..
+    /// Styles for the cell where the time is displayed.
     /// </summary>
     /// <param name="row">The row being styled.</param>
     /// <returns></returns>
@@ -118,6 +151,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     {
         return new CssBuilder()
             .AddClass("mud-cal-week-cell")
+            .AddClass(Calendar.AdditionalDateTimeClassesFunc?.Invoke(cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval), View))
             .AddClass("mud-cal-week-cell-half", !IsHourCell(row))
             .AddClass("mud-cal-week-not-today", !cell.Today || !Calendar.HighlightToday)
             .Build();
@@ -149,15 +183,74 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     }
 
     /// <summary>
-    /// Method invoked when the user clicks on the hyper link in the cell.
+    /// Method invoked when the user clicks on the hyperlink in the cell.
     /// </summary>
     /// <param name="cell">The cell that was clicked.</param>
     /// <param name="row">The row that was clicked.</param>
     /// <returns></returns>
-    protected virtual Task OnCellLinkClicked(CalendarCell<T> cell, int row)
+    protected virtual async Task OnCellLinkClicked(CalendarCell<T> cell, int row)
     {
-        var date = cell.Date.AddMinutes(row * (int)Calendar.DayTimeInterval);
-        return Calendar.CellClicked.InvokeAsync(date);
+        if (AllowCellLinkClick(cell, row))
+        {
+            var date = cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval);
+            await Calendar.CellClicked.InvokeAsync(date);
+        }
+    }
+
+    /// <summary>
+    /// Determines if the click event is allowed on a cell.
+    /// </summary>
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <param name="row">The row that was clicked.</param>
+    /// <returns><c>true</c> if the cell can be clicked.</returns>
+    protected virtual bool AllowCellLinkClick(CalendarCell<T> cell, int row)
+    {
+        var date = cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval);
+        return (Calendar.CellClicked.HasDelegate || Calendar.CellRangeSelected.HasDelegate) && (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(date, View));
+    }
+
+    /// <summary>
+    /// Called when the user selects a range of cells in the calendar.
+    /// </summary>
+    /// <param name="sender">The source object that triggered the selection event.</param>
+    /// <param name="selectedCells">A collection of selected cells, each represented as a tuple containing the date and row index.</param>
+    /// <returns></returns>
+    protected virtual async Task OnCellRangeSelected(object? sender, IEnumerable<(DateTime date, int row)> selectedCells)
+    {
+        var selectedCellsList = selectedCells.ToList();
+        var start = selectedCellsList.First();
+        var end = selectedCellsList.Last();
+        var dateStart = start.date.AddMinutes(start.row * (int)Calendar.DayTimeInterval);
+        var dateEnd = end.date.AddMinutes((end.row + 1) * (int)Calendar.DayTimeInterval);
+        await Calendar.CellRangeSelected.InvokeAsync(new DateRange(dateStart, dateEnd));
+    }
+
+    /// <summary>
+    /// Method invoked when the user right-clicks on the hyperlink in the cell.
+    /// </summary>
+    /// <param name="mouseEventArgs">The mouse event arguments.</param>
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <param name="row">The row that was clicked.</param>
+    /// <returns></returns>
+    protected virtual async Task OnCellLinkContextMenuClicked(MouseEventArgs mouseEventArgs, CalendarCell<T> cell, int row)
+    {
+        if (AllowCellLinkContextMenuClick(cell, row))
+        {
+            var date = cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval);
+            await Calendar.CellContextMenuClicked.InvokeAsync(new CalendarClickEventArgs(mouseEventArgs,date));
+        }
+    }
+
+    /// <summary>
+    /// Determines if the context menu event is allowed on a cell.
+    /// </summary>
+    /// <param name="cell">The cell that was clicked.</param>
+    /// <param name="row">The row that was clicked.</param>
+    /// <returns><c>true</c> if the cell can be clicked.</returns>
+    protected virtual bool AllowCellLinkContextMenuClick(CalendarCell<T> cell, int row)
+    {
+        var date = cell.Date.AddMinutes((row + InvisibleRows) * (int)Calendar.DayTimeInterval);
+        return Calendar.CellContextMenuClicked.HasDelegate && (Calendar.IsDateTimeDisabledFunc == null || !Calendar.IsDateTimeDisabledFunc(date, View));
     }
 
     /// <summary>
@@ -171,13 +264,37 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     }
 
     /// <summary>
+    /// Method invoked when the user right-clicks on the calendar item.
+    /// </summary>
+    /// <param name="mouseEventArgs">The mouse event args.</param>
+    /// <param name="item">The calendar item that was clicked.</param>
+    /// <returns></returns>
+    protected virtual async Task OnItemContextMenuClicked(MouseEventArgs mouseEventArgs, T item)
+    {
+        if (AllowItemContextMenuClick(item))
+        {
+            await Calendar.ItemContextMenuClicked.InvokeAsync(new CalendarItemClickEventArgs<T>(mouseEventArgs, item));
+        }
+    }
+
+    /// <summary>
+    /// Determines if the right-click event is allowed on an item.
+    /// </summary>
+    /// <param name="item">The calendar item that was clicked.</param>
+    /// <returns><c>true</c> if the item can be right-clicked.</returns>
+    protected virtual bool AllowItemContextMenuClick(T item)
+    {
+        return Calendar.ItemContextMenuClicked.HasDelegate;
+    }
+
+    /// <summary>
     /// Creates a string with the time to be displayed.
     /// </summary>
     /// <param name="row">The current row in the table.</param>
     /// <returns></returns>
     protected virtual string DrawTime(int row)
     {
-        var hour = row / (60.0 / (double)Calendar.DayTimeInterval);
+        var hour = (row + InvisibleRows) / (60.0 / (double)Calendar.DayTimeInterval);
         var timeSpan = TimeSpan.FromHours(hour);
         var time = TimeOnly.FromTimeSpan(timeSpan);
 
@@ -191,9 +308,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     protected int TimelineRow()
     {
         var minutes = DateTime.Now.Subtract(DateTime.Today).TotalMinutes;
-        var row = (int)Math.Floor(minutes / (int)Calendar.DayTimeInterval);
-
-        return row;
+        return (int)Math.Floor(minutes / (int)Calendar.DayTimeInterval) - InvisibleRows;
     }
     
     /// <summary>
@@ -204,17 +319,19 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     /// <returns>A task representing the asynchronous operation of invoking the item changed event.</returns>
     protected Task ItemHeightChanged(T item, int intervals)
     {
+        var dates = (item.Start, item.End);
+        
         // Calculate end time from height
         var minutes = intervals * (int)Calendar.DayTimeInterval;
         item.End = item.Start.AddMinutes(minutes);
 
-        return Calendar.ItemChanged.InvokeAsync(item);
+        return dates != (item.Start, item.End) ? Calendar.ItemChanged.InvokeAsync(item) : Task.CompletedTask;
     }
-    
+
     private double TimelinePosition()
     {
         var minutes = DateTime.Now.Subtract(DateTime.Today).TotalMinutes -
-                      (TimelineRow() * (int)Calendar.DayTimeInterval);
+                      (TimelineRow() + InvisibleRows) * (int)Calendar.DayTimeInterval;
         var position = (minutes / (int)Calendar.DayTimeInterval) * Calendar.DayCellHeight;
 
         return position;
@@ -228,7 +345,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
             minutes = position.Item.Start.Hour * 60 + position.Item.Start.Minute;
         }
 
-        var percent = minutes / MinutesInDay;
+        var percent = (minutes - InvisibleMinutes) / MinutesInDay;
         var top = PixelsInDay * percent;
 
         return (int)Math.Round(top);
@@ -241,6 +358,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
         {
             start = position.Item.Start.Hour * 60 + position.Item.Start.Minute;
         }
+        start -= InvisibleMinutes;
 
         var end = start + 60;
         if (position.Item.End.HasValue)
@@ -251,6 +369,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
                 end = position.Item.End.Value.Hour * 60 + position.Item.End.Value.Minute;
             }
         }
+        end -= InvisibleMinutes;
 
         if (end > MinutesInDay) end = MinutesInDay;
         var minutes = end - start;
@@ -265,10 +384,22 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
         return (int)Math.Round(height);
     }
 
-    private async Task ScrollToDay()
+    private async Task ScrollToDay(TimeOnly? time = null)
     {
-        var startMinutes = (Calendar.DayStartTime.Hour * 60) + Calendar.DayStartTime.Minute;
-        var percent = (double)startMinutes / MinutesInDay;
+        int startMinutes;
+        if (time != null)
+        {
+            startMinutes = (time.Value.Hour * 60) + time.Value.Minute;
+        }
+        else if (Calendar.AutoScrollToCurrentTime)
+        {
+            startMinutes = (DateTime.Now.Hour * 60) + DateTime.Now.Minute;
+        }
+        else
+        {
+            startMinutes = (Calendar.DayStartTime.Hour * 60) + Calendar.DayStartTime.Minute;
+        }
+        var percent = (double)(startMinutes - InvisibleMinutes) / MinutesInDay;
         var scrollTo = PixelsInDay * percent;
 
         _jsService ??= new JsService(JsRuntime);
@@ -289,7 +420,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
                 throw new ApplicationException("End date of calendar item must be after start date");
             }
 
-            // Create new position object
+            // Create a new position object
             var position = new ItemPosition<T> { Item = item, Position = 0, Total = overlaps.Count + 1, Date = date };
             position.Top = CalcTop(position);
             position.Height = CalcHeight(position);
@@ -297,6 +428,9 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
             {
                 position.Height = PixelsInDay - position.Top;
             }
+            
+            // Don't attempt to render items that won't be visible
+            if (position.Top < 0 || position.Height < 1) continue;
 
             // Remove overlaps that are not relevant
             overlaps.RemoveAll(o => o.Bottom <= position.Top);
@@ -341,7 +475,7 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
                 }
             }
         }
-
+        
         return positions;
     }
 
@@ -349,13 +483,22 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
     {
         if (dropItem.Item == null) return;
         var item = dropItem.Item;
+        var dates = (item.Start, item.End);
         var duration = item.End?.Subtract(item.Start) ?? TimeSpan.Zero;
 
         var ids = dropItem.DropzoneIdentifier.Split("_");
-        if (!DateTime.TryParse(ids[0], out var date)) return;
-        var cell = int.Parse(ids[1]);
-        var minutes = ((double)cell / CellsInDay) * MinutesInDay;
-        date = date.AddMinutes(minutes);
+        if (DateTime.TryParse(ids[0], out var date))
+        {
+            var cell = int.Parse(ids[1]);
+            var minutes = (double)cell / CellsInDay * MinutesInDay + InvisibleMinutes;
+            date = date.AddMinutes(minutes);
+        }
+        else
+        {
+            var calendarItem = Cells.SelectMany(c => c.Items).FirstOrDefault(it => it.Id == ids[0]);
+            if(calendarItem == null) return;
+            date = calendarItem.Start;
+        }
 
         // Update start and end time
         item.Start = date;
@@ -366,17 +509,25 @@ public abstract partial class DayWeekViewBase<[DynamicallyAccessedMembers(Dynami
 
         Calendar.Refresh();
 
-        await Calendar.ItemChanged.InvokeAsync(item);
+        if (dates != (item.Start, item.End))
+        {
+            await Calendar.ItemChanged.InvokeAsync(item);
+        }
     }
 
     private bool IsHourCell(int row)
     {
-        return (int)Calendar.DayTimeInterval >= 60 || row % (60 / (int)Calendar.DayTimeInterval) == 0;
+        return (int)Calendar.DayTimeInterval >= 60 || (row + InvisibleRows) % (60 / (int)Calendar.DayTimeInterval) == 0;
     }
 
     public void Dispose()
     {
         GC.SuppressFinalize(this);
+        
+        if (_jsService != null)
+        {
+            _jsService.OnCellsSelected -= OnCellRangeSelected;
+        }
 
         _jsService?.Dispose();
     }

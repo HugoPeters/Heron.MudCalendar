@@ -83,7 +83,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// Gets or sets the minimum height of a cell.
     /// </summary>
     /// /// <remarks>
-    /// Defaults to <c>0</c>. If 0 the calendar will be fixed height. If set the month view will expand when necessary with this being the minimum height of each cell.
+    /// Defaults to <c>0</c>. If 0, the calendar will be fixed height. If set the month view will expand when necessary with this being the minimum height of each cell.
     /// </remarks>
     [Parameter]
     [Category(CategoryTypes.Calendar.Appearance)]
@@ -131,7 +131,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public CalendarView View { get; set; } = CalendarView.Month;
 
     /// <summary>
-    /// If true highlights today.
+    /// If true, highlights today.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -141,7 +141,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool HighlightToday { get; set; } = true;
 
     /// <summary>
-    /// If false the toolbar is not shown.
+    /// If false, the toolbar is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -151,7 +151,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowToolbar { get; set; } = true;
     
     /// <summary>
-    /// If false the day view is not shown.
+    /// If false, the day view is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -161,7 +161,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowDay { get; set; } = true;
 
     /// <summary>
-    /// If false the week view is not shown.
+    /// If false, the week view is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -171,7 +171,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowWeek { get; set; } = true;
 
     /// <summary>
-    /// If false the work week view is not shown.
+    /// If false, the work week view is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>false</c>.
@@ -181,7 +181,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowWorkWeek { get; set; }
 
     /// <summary>
-    /// If false the month view is not shown.
+    /// If false, the month view is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -191,7 +191,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowMonth { get; set; } = true;
 
     /// <summary>
-    /// If false then the prev/next buttons are not shown.
+    /// If false, then the prev/next buttons are not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -201,7 +201,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowPrevNextButtons { get; set; } = true;
     
     /// <summary>
-    /// If false the the Datepicker is not shown.
+    /// If false, the Datepicker is not shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -211,7 +211,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowDatePicker { get; set; } = true;
 
     /// <summary>
-    /// If true the Today button is shown.
+    /// If true, the Today button is shown.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>false</c>.
@@ -221,7 +221,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool ShowTodayButton { get; set; }
     
     /// <summary>
-    /// If true a dropdown list instead of buttons is used for selecting the view.
+    /// If true, a dropdown list instead of buttons is used for selecting the view.
     /// This can be useful on mobile devices where space is limited.
     /// </summary>
     /// /// <remarks>
@@ -250,6 +250,26 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Parameter]
     [Category(CategoryTypes.Calendar.Behavior)]
     public TimeOnly DayStartTime { get; set; } = new(8, 0);
+    
+    /// <summary>
+    /// The earliest time that is shown in week/day views.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>null</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public TimeOnly? MinVisibleTime { get; set; }
+    
+    /// <summary>
+    /// The latest time that is shown in week/day views.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>null</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public TimeOnly? MaxVisibleTime { get; set; }
 
     /// <summary>
     /// Set the time interval of cells in day and week view.
@@ -282,7 +302,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public int DayItemMinHeight { get; set; }
 
     /// <summary>
-    /// If true then a line indicating the current time is shown in day and week view.
+    /// If true, then a line indicating the current time is shown in day and week view.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>false</c>.
@@ -291,10 +311,18 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Category(CategoryTypes.Calendar.Appearance)]
     public bool ShowCurrentTime { get; set; }
     
-    
+    /// <summary>
+    /// The culture to use for displaying dates.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>CultureInfo.CurrentCulture</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
 
     /// <summary>
-    /// If true then calendar items can be drag/dropped to different dates/times.
+    /// If true, then calendar items can be drag/dropped to different dates/times.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>false</c>.
@@ -302,9 +330,23 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Parameter]
     [Category(CategoryTypes.Calendar.Behavior)]
     public bool EnableDragItems { get; set; }
+    
+    /// <summary>
+    /// The function determines if an item can be dragged.
+    /// </summary>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public Func<T, bool>? CanDragItem { get; set; }
+    
+    /// <summary>
+    /// The function determines if the item can be dropped at the specified <c>DateTime</c>.
+    /// </summary>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public Func<T, DateTime, CalendarView, bool>? CanDropItem { get; set; }
 
     /// <summary>
-    /// If true then the user can change the duration of an item by resizing the item.
+    /// If true, then the user can change the duration of an item by resizing the item.
     /// </summary>
     /// <remarks>
     /// Defaults to <c>false</c>.
@@ -314,7 +356,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public bool EnableResizeItems { get; set; }
 
     /// <summary>
-    /// If true then use 24 hour clock, otherwise use 12 hour format (am/pm).
+    /// If true then use 24-hour clock, otherwise use 12-hour format (am/pm).
     /// </summary>
     /// <remarks>
     /// Defaults to <c>true</c>.
@@ -322,6 +364,48 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Parameter]
     [Category(CategoryTypes.Calendar.Appearance)]
     public bool Use24HourClock { get; set; } = true;
+
+    /// <summary>
+    /// If true, it's enabled to click right next to existing items
+    /// This helps to create parallel items
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>false</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Appearance)]
+    public bool EnableParallelItemClick { get; set; }
+    
+    /// <summary>
+    /// If true, then the day/week views will automatically scroll to the current time.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>false</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public bool AutoScrollToCurrentTime { get; set; }
+
+    /// <summary>
+    /// The function used to disable one or more date/times.
+    /// If the function returns true, then that date and time will not allow click events or allow items to be dropped.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>null</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public Func<DateTime, CalendarView, bool>? IsDateTimeDisabledFunc { get; set; }
+    
+    /// <summary>
+    /// The function returns CSS classes for a date and time.
+    /// </summary>
+    /// <remarks>
+    /// A space should separate multiple classes.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Appearance)]
+    public Func<DateTime, CalendarView, string>? AdditionalDateTimeClassesFunc { get; set; }
     
     /// <summary>
     /// Defines the cell content for the Month view.
@@ -363,6 +447,32 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Category(CategoryTypes.Calendar.Behavior)]
     public RenderFragment? ToolbarContent { get; set; }
 
+    private DateTime? DatePickerDate
+    {
+        get => CurrentDay;
+        set => CurrentDay = value ?? DateTime.Today;
+    }
+
+    /// <summary>
+    /// Sets the date picker's minimum date.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>null</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public DateTime? DatePickerMinDate { get; set; }
+
+    /// <summary>
+    /// Sets the date picker's maximum date.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <c>null</c>.
+    /// </remarks>
+    [Parameter]
+    [Category(CategoryTypes.Calendar.Behavior)]
+    public DateTime? DatePickerMaxDate { get; set; }
+
     /// <summary>
     /// The data to display in the Calendar.
     /// </summary>
@@ -383,7 +493,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     public EventCallback<DateTime> CurrentDayChanged { get; set; }
 
     /// <summary>
-    /// Called when an item is changed, for example by dragging or resizing the item.
+    /// Called when an item is changed, for example, by dragging or resizing the item.
     /// </summary>
     [Parameter]
     public EventCallback<T> ItemChanged { get; set; }
@@ -399,12 +509,30 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     /// </summary>
     [Parameter]
     public EventCallback<DateTime> CellClicked { get; set; }
-    
+
+    /// <summary>
+    /// Called when a range of cells are selected.
+    /// </summary>
+    [Parameter]
+    public EventCallback<DateRange> CellRangeSelected { get; set; }
+
+    /// <summary>
+    /// Called when a cell is right-clicked.
+    /// </summary>
+    [Parameter]
+    public EventCallback<CalendarClickEventArgs> CellContextMenuClicked { get; set; }
+
     /// <summary>
     /// Called when a CalendarItem is clicked.
     /// </summary>
     [Parameter]
     public EventCallback<T> ItemClicked { get; set; }
+
+    /// <summary>
+    /// Called when a CalendarItem is right-clicked.
+    /// </summary>
+    [Parameter]
+    public EventCallback<CalendarItemClickEventArgs<T>> ItemContextMenuClicked { get; set; }
     
     /// <summary>
     /// Called when the '+x more' label is clicked in the month view.
@@ -412,23 +540,26 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     [Parameter]
     public EventCallback<DateTime> MoreClicked { get; set; }
 
-    private DateTime? PickerDate
-    {
-        get => CurrentDay;
-        set => CurrentDay = value ?? DateTime.Today;
-    }
-
-    private CalendarDateRange? _currentDateRange;
+    /// <summary>
+    /// The dates that are currently visible in the Calendar.
+    /// </summary>
+    public CalendarDateRange? CurrentDateRange { get; private set; }
 
     private CalendarDatePicker? _datePicker;
     
     private JsService? _jsService;
 
+    internal readonly string Id = $"calendar-{Guid.NewGuid()}";
+
+    // ReSharper disable once StaticMemberInGenericType
     private static CultureInfo? _uiCulture;
+    // ReSharper disable once StaticMemberInGenericType
     private static string? _todayText;
 
+    internal bool Dragging;
+
     /// <summary>
-    /// Classes added to main div of component.
+    /// Classes added to main div of the component.
     /// </summary>
     protected virtual string Classname =>
         new CssBuilder("mud-calendar")
@@ -439,7 +570,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
             .Build();
 
     /// <summary>
-    /// Styles added to main div of component.
+    /// Styles added to main div of the component.
     /// </summary>
     protected virtual string Styles =>
         new StyleBuilder("min-height", $"{Height}px")
@@ -504,7 +635,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
     {
         base.OnParametersSet();
         
-        // Ensure that current view is allowed
+        // Ensure that the current view is allowed
         if ((View == CalendarView.Day && !ShowDay)
             || (View == CalendarView.Week && !ShowWeek)
             || (View == CalendarView.WorkWeek && !ShowWorkWeek)
@@ -574,7 +705,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
             CalendarView.Day => CurrentDay.AddDays(1),
             CalendarView.Week => CurrentDay.AddDays(7),
             CalendarView.WorkWeek => CurrentDay.AddDays(7),
-            CalendarView.Month => CurrentDay.AddMonths(1),
+            CalendarView.Month => Culture.Calendar.AddMonths(CurrentDay,1),
             _ => CurrentDay
         };
         
@@ -594,7 +725,7 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
             CalendarView.Day => CurrentDay.AddDays(-1),
             CalendarView.Week => CurrentDay.AddDays(-7),
             CalendarView.WorkWeek => CurrentDay.AddDays(-7),
-            CalendarView.Month => CurrentDay.AddMonths(-1),
+            CalendarView.Month => Culture.Calendar.AddMonths(CurrentDay, -1),
             _ => CurrentDay
         };
 
@@ -640,25 +771,38 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     private async Task SetLinks()
     {
-        // Check if link is already set
+        // Check if the link is already set
         _jsService ??= new JsService(JsRuntime);
         var head = await _jsService.GetHeadContent();
         if (!string.IsNullOrEmpty(head) && head.Contains("Heron.MudCalendar.min.css")) return;
 
-        // Add link
+        // Add the link
         _jsService.OnLinkLoaded += (_, _) => Refresh();
         await _jsService.AddLink("_content/Heron.MudCalendar/Heron.MudCalendar.min.css", "stylesheet");
     }
 
     private async Task DatePickerDateChanged(DateTime? dateTime)
     {
-        var dateChanged = dateTime.HasValue && dateTime != CurrentDay;
+        var newDate = dateTime;
+        var oldDate = CurrentDay;
         
-        PickerDate = dateTime;
+        DatePickerDate = dateTime;
         
-        if (dateChanged) await CurrentDayChanged.InvokeAsync(CurrentDay);
+        // If month view then set day of month to currently selected day of month
+        var calendar = Culture.Calendar;
+        if (View == CalendarView.Month && newDate.HasValue && calendar.GetDayOfMonth(newDate.Value) == 1)
+        {
+            var daysInMonth = calendar.GetDaysInMonth(calendar.GetYear(newDate.Value), calendar.GetMonth(newDate.Value), calendar.GetEra(newDate.Value));
+            newDate = calendar.GetDayOfMonth(oldDate) > daysInMonth ? newDate.Value.AddDays(daysInMonth - 1) : newDate.Value.AddDays(calendar.GetDayOfMonth(oldDate) - 1);
+        }
+
+        if (newDate.HasValue && newDate != oldDate)
+        {
+            CurrentDay = newDate.Value;
+            await CurrentDayChanged.InvokeAsync(CurrentDay);
+        }
         
-        await ChangeDateRange(new CalendarDateRange(dateTime ?? DateTime.Today, View, GetFirstDayOfWeekByCalendarView(View)));
+        await ChangeDateRange(new CalendarDateRange(newDate ?? DateTime.Today, View, Culture, GetFirstDayOfWeekByCalendarView(View)));
     }
 
     private void OnDatePickerOpened()
@@ -668,14 +812,14 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
 
     private async Task ChangeDateRange()
     {
-        await ChangeDateRange(new CalendarDateRange(CurrentDay, View, GetFirstDayOfWeekByCalendarView(View)));
+        await ChangeDateRange(new CalendarDateRange(CurrentDay, View, Culture, GetFirstDayOfWeekByCalendarView(View)));
     }
 
     private async Task ChangeDateRange(CalendarDateRange dateRange)
     {
-        if (dateRange != _currentDateRange)
+        if (dateRange != CurrentDateRange)
         {
-            _currentDateRange = dateRange;
+            CurrentDateRange = dateRange;
             await DateRangeChanged.InvokeAsync(dateRange);
         }
     }
@@ -688,5 +832,17 @@ public partial class MudCalendar<[DynamicallyAccessedMembers(DynamicallyAccessed
         if (ShowWorkWeek) list.Add(CalendarView.WorkWeek);
         if (ShowMonth) list.Add(CalendarView.Month);
         return list;
+    }
+
+    internal event Func<TimeOnly?, Task>? ScrollToTimeEvent;
+
+    /// <summary>
+    /// Scroll to the provided time if a compatible view is selected.
+    /// </summary>
+    /// <param name="time">The time at which to scroll. Defaults to <see cref="DayStartTime"/> if no value is provided.</param>
+    /// <returns></returns>
+    public void ScrollToTime(TimeOnly? time = null)
+    {
+        ScrollToTimeEvent?.Invoke(time);
     }
 }

@@ -46,7 +46,7 @@
   display: flex;
   justify-content: space-between;
   column-gap: 4px;
-  overflow-x: scroll;
+  overflow-x: auto;
 }
 .mud-calendar .mud-cal-toolbar .mud-button-label {
   white-space: nowrap;
@@ -249,6 +249,16 @@
   height: 100%;
 }
 
+.cell-selected {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.mud-cal-translucent-for-dragging {
+  opacity: 0.5;
+  pointer-events: none;
+  filter: grayscale(0.5);
+}
+
 .mud-cal-cell-template {
   width: 100%;
   padding: 2px;
@@ -278,8 +288,15 @@
   cursor: inherit;
 }
 
-.mud-cal-drop-item {
-  transition: none;
+/* Initially hide all month view items */
+.mud-cal-month-view .mud-cal-drop-item {
+  opacity: 0;
+  transition: opacity 0.05s ease-out;
+}
+
+/* Fade visible month view items in after JavaScript positions them */
+.mud-cal-month-view .mud-cal-drop-item.mud-cal-positioned {
+  opacity: 1;
 }
 
 .mud-cal-drop-item .mud-drop-item {
@@ -287,7 +304,8 @@
   border: none;
 }
 
-.mud-cal-drop-item .mud-drop-item.disabled {
+.mud-cal-drop-item .mud-drop-item.disabled,
+.mud-cal-drop-item .mud-drop-item[draggable=false] {
   cursor: inherit;
 }
 

@@ -7,10 +7,14 @@ public class WorkWeekView<[DynamicallyAccessedMembers(DynamicallyAccessedMemberT
 {
     protected override int DaysInView => 5;
 
+    protected override CalendarView View => CalendarView.WorkWeek;
+    protected override string HeaderClassname => "mud-cal-work-week-header";
+    protected override string GridClassname => "mud-cal-work-week-grid";
+
     protected override List<CalendarCell<T>> BuildCells()
     {
         var cells = new List<CalendarCell<T>>();
-        var range = new CalendarDateRange(Calendar.CurrentDay.Date, CalendarView.WorkWeek, Calendar.GetFirstDayOfWeekByCalendarView(CalendarView.WorkWeek));
+        var range = new CalendarDateRange(Calendar.CurrentDay.Date, CalendarView.WorkWeek, Calendar.Culture, Calendar.GetFirstDayOfWeekByCalendarView(CalendarView.WorkWeek));
 
         if (range.Start == null || range.End == null) return cells;
 
