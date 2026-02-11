@@ -3,7 +3,7 @@
 @typeparam T where T : Enum
 
 <div class="@Classname">
-    <MudButtonGroup OverrideStyles="false">
+    <MudButtonGroup DropShadow="false" OverrideStyles="false">
         @foreach (int value in Enum.GetValues(Type))
         {
             if (AllowedValues == null || AllowedValues.Contains((T)Enum.ToObject(Type, value)))

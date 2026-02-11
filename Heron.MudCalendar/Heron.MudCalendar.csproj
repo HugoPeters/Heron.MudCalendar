@@ -80,9 +80,9 @@
         <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.1" />
     </ItemGroup>
 
-    <ItemGroup>
-        <PackageReference Include="MudBlazor" Version="9.0.0-preview.2" />
-    </ItemGroup>
+<!--    <ItemGroup>-->
+<!--        <PackageReference Include="MudBlazor" Version="9.0.0-preview.2" />-->
+<!--    </ItemGroup>-->
 
     <ItemGroup>
         <EmbeddedResource Update="Resources\CalendarView.resx" />
@@ -218,6 +218,10 @@
         dotnet watch webcompiler ./Styles/Heron.MudCalendar.scss -c excubowebcompiler.json
         -->
         <Watch Include="**/*.scss" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\MudBlazor\src\MudBlazor\MudBlazor.csproj" />
     </ItemGroup>
 
 </Project>

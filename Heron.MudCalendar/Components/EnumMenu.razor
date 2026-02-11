@@ -3,7 +3,7 @@
 @typeparam T where T : Enum
 
 <div>
-    <MudMenu Color="@Color" Variant="@Variant" EndIcon="@Icons.Material.Filled.KeyboardArrowDown" FullWidth="true" Label="@CalendarViewName.GetText((CalendarView)Enum.ToObject(Type, Value))">
+    <MudMenu DropShadow="false" Color="@Color" Variant="@Variant" EndIcon="@Icons.Material.Filled.KeyboardArrowDown" FullWidth="true" Label="@CalendarViewName.GetText((CalendarView)Enum.ToObject(Type, Value))">
         @foreach (int value in Enum.GetValues(Type))
         {
             if (AllowedValues == null || AllowedValues.Contains((T)Enum.ToObject(Type, value)))
